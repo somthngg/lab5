@@ -1,5 +1,3 @@
-"""Island optimization and standalone GA, PSO and DE for two variables."""
-
 import numpy as np
 
 
@@ -7,7 +5,6 @@ MAX_NFE = 10_000
 
 
 class _Search:
-    """Count target evaluations and keep the best result across all islands."""
 
     def __init__(self, objective, budget):
         self.objective = objective
@@ -82,7 +79,6 @@ class _GeneticAlgorithm(_Population):
         blend = self.rng.uniform(-self.BLEND_ALPHA, 1 + self.BLEND_ALPHA, size=first.shape)
         children = first + blend * (second - first)
 
-        # Shrink mutations with the fraction of the island budget already spent.
         progress = 1 - self.remaining / self.quota
         scale = self.INITIAL_MUTATION_SCALE * (
             self.FINAL_MUTATION_SCALE / self.INITIAL_MUTATION_SCALE
@@ -141,7 +137,6 @@ class _ParticleSwarm(_Population):
         self.personal_values[improved] = values[improved]
 
     def receive(self, position, value):
-        # Rank recipients by personal records so migration preserves the swarm record.
         index = self._replace_worst(position, value, self.personal_values)
         if index is not None:
             self.velocities[index] = 0
@@ -157,7 +152,6 @@ class _DifferentialEvolution(_Population):
     def step(self, count):
         trials = self.positions[:count].copy()
         for index, trial in enumerate(trials):
-            # Draw from the population with the current target removed.
             donors = self.rng.choice(len(self.positions) - 1, size=3, replace=False)
             donors += donors >= index
             base, first, second = self.positions[donors]
@@ -216,7 +210,6 @@ def _run(f, bounds, max_nfe, seed, constraints, method_indices, *, population_si
 
         round_number += 1
         if len(islands) > 1 and full_round and round_number % k == 0:
-            # Capture all senders before updating any recipient.
             migrants = [island.best() for island in islands]
             for index, migrant in enumerate(migrants):
                 recipient = islands[(index + 1) % len(islands)]
@@ -234,28 +227,16 @@ def _run(f, bounds, max_nfe, seed, constraints, method_indices, *, population_si
 
 
 def optimize(f, bounds, max_nfe=10000, seed=None, constraints=None, **params):
-    """Minimize f with three islands and cyclic migration every k full rounds.
-
-    Pass f as a callable accepting a NumPy vector of shape (2,), and bounds
-    as two (lower, upper) pairs. Optional parameters are population_size
-    (24) and k (5). The total budget is capped at 10,000 calls.
-
-    The result includes the best x and f, the actual nfe, the running best
-    after each call, migration NFE marks and the best-position trajectory.
-    """
     return _run(f, bounds, max_nfe, seed, constraints, (0, 1, 2), **params)
 
 
 def optimize_ga(f, bounds, max_nfe=10000, seed=None, *, population_size=24):
-    """Run the genetic algorithm with the full evaluation budget."""
     return _run(f, bounds, max_nfe, seed, None, (0,), population_size=population_size)
 
 
 def optimize_pso(f, bounds, max_nfe=10000, seed=None, *, population_size=24):
-    """Run particle swarm optimization with the full evaluation budget."""
     return _run(f, bounds, max_nfe, seed, None, (1,), population_size=population_size)
 
 
 def optimize_de(f, bounds, max_nfe=10000, seed=None, *, population_size=24):
-    """Run DE/rand/1/bin with the full evaluation budget."""
     return _run(f, bounds, max_nfe, seed, None, (2,), population_size=population_size)

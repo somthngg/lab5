@@ -1,5 +1,3 @@
-"""Run the Branin experiment and regenerate its five tables and three figures."""
-
 import csv
 from pathlib import Path
 from time import perf_counter
@@ -16,7 +14,6 @@ BRANIN_MINIMA = ((-np.pi, 12.275), (np.pi, 2.275), (3 * np.pi, 2.475))
 
 
 def branin(x):
-    """Evaluate the Branin function at a point (or on a pair of arrays)."""
     x1, x2 = x
     residual = x2 - 5.1 / (4 * np.pi**2) * x1**2 + 5 / np.pi * x1 - 6
     return residual**2 + 10 * (1 - 1 / (8 * np.pi)) * np.cos(x1) + 10
@@ -29,10 +26,10 @@ MIGRATION_INTERVAL = 5
 SUCCESS_TOLERANCE = 1e-4
 PLOT_ERROR_FLOOR = 1e-15
 METHODS = (
-    ("GA", optimize_ga, "#226f91"),
+    ("ГА", optimize_ga, "#226f91"),
     ("PSO", optimize_pso, "#a84323"),
     ("DE", optimize_de, "#347548"),
-    ("Hybrid", optimize, "#6b4c93"),
+    ("Гибрид", optimize, "#6b4c93"),
 )
 
 
@@ -40,7 +37,7 @@ def run_series(method, solve):
     rows = []
     plot_result = None
     params = {"population_size": POPULATION_SIZE}
-    if method == "Hybrid":
+    if method == "Гибрид":
         params["k"] = MIGRATION_INTERVAL
 
     for seed in SEEDS:
@@ -53,9 +50,9 @@ def run_series(method, solve):
             "x1": float(x1),
             "x2": float(x2),
             "f": result["f"],
-            "absolute_error": abs(result["f"] - BRANIN_MIN_VALUE),
-            "time_s": elapsed,
-            "nfe": result["nfe"],
+            "Абсолютная ошибка": abs(result["f"] - BRANIN_MIN_VALUE),
+            "Время, с": elapsed,
+            "NFE": result["nfe"],
         })
         if seed == PLOT_SEED:
             plot_result = result
@@ -64,15 +61,15 @@ def run_series(method, solve):
 
 def summarize(rows):
     values = [row["f"] for row in rows]
-    errors = np.asarray([row["absolute_error"] for row in rows])
+    errors = np.asarray([row["Абсолютная ошибка"] for row in rows])
     return {
-        "best_f": min(values),
-        "worst_f": max(values),
-        "mean_absolute_error": float(np.mean(errors)),
-        "median_absolute_error": float(np.median(errors)),
-        "percent_error_le_1e-4": float(100 * np.mean(errors <= SUCCESS_TOLERANCE)),
-        "mean_time_s": float(np.mean([row["time_s"] for row in rows])),
-        "mean_nfe": float(np.mean([row["nfe"] for row in rows])),
+        "Лучшее значение f": min(values),
+        "Худшее значение f": max(values),
+        "Средняя абсолютная ошибка": float(np.mean(errors)),
+        "Медианная абсолютная ошибка": float(np.median(errors)),
+        "Успешные запуски (ошибка ≤ 10⁻⁴), %": float(100 * np.mean(errors <= SUCCESS_TOLERANCE)),
+        "Среднее время, с": float(np.mean([row["Время, с"] for row in rows])),
+        "Среднее NFE": float(np.mean([row["NFE"] for row in rows])),
     }
 
 
@@ -86,7 +83,7 @@ def write_csv(path, fields, rows):
 def plot_errors(path, results):
     names = [name for name, _, _ in METHODS]
     series = [
-        np.maximum([row["absolute_error"] for row in results[name]], PLOT_ERROR_FLOOR)
+        np.maximum([row["Абсолютная ошибка"] for row in results[name]], PLOT_ERROR_FLOOR)
         for name in names
     ]
     fig, ax = plt.subplots(figsize=(8, 4.8), layout="constrained")
@@ -95,12 +92,12 @@ def plot_errors(path, results):
     for box, (_, _, color) in zip(boxes["boxes"], METHODS):
         box.set(facecolor=color, alpha=0.55)
     ax.set(
-        title="Branin optimization error across 30 seeds per method",
-        ylabel="Absolute objective error",
+        title="Ошибка поиска минимума функции Бранина за 30 запусков",
+        ylabel="Абсолютная ошибка",
         yscale="log",
     )
-    ax.axhline(SUCCESS_TOLERANCE, color="#414954", linestyle="--", label="Success threshold")
-    ax.axhline(PLOT_ERROR_FLOOR, color="#a0a6ad", linestyle=":", label="Plot floor (1e-15)")
+    ax.axhline(SUCCESS_TOLERANCE, color="#414954", linestyle="--", label="Порог успеха")
+    ax.axhline(PLOT_ERROR_FLOOR, color="#a0a6ad", linestyle=":", label="Нижняя граница шкалы (10⁻¹⁵)")
     ax.legend()
     ax.grid(axis="y", alpha=0.25)
     fig.savefig(path, dpi=170)
@@ -110,9 +107,9 @@ def plot_errors(path, results):
 def plot_convergence(path, traces):
     fig, axes = plt.subplots(2, 2, figsize=(10, 6.5), sharex=True, sharey=True,
                              layout="constrained")
-    fig.suptitle(f"Best Branin objective error by evaluation (seed {PLOT_SEED})")
-    fig.supxlabel("Objective evaluations (NFE)")
-    fig.supylabel("Absolute objective error")
+    fig.suptitle(f"Сходимость методов на функции Бранина (seed = {PLOT_SEED})")
+    fig.supxlabel("Число вычислений функции (NFE)")
+    fig.supylabel("Абсолютная ошибка")
     for ax, (name, _, color) in zip(axes.flat, METHODS):
         result = traces[name]
         errors = np.abs(np.asarray(result["history"]) - BRANIN_MIN_VALUE)
@@ -120,7 +117,7 @@ def plot_convergence(path, traces):
                 color=color, linewidth=1.8)
         for index, nfe in enumerate(result["switches"]):
             ax.axvline(nfe, color="#7b7187", linewidth=0.7, alpha=0.55,
-                       label="Migration rounds" if index == 0 else None)
+                       label="Миграция" if index == 0 else None)
         ax.axhline(SUCCESS_TOLERANCE, color="#414954", linestyle="--", linewidth=0.8)
         ax.set(title=name, yscale="log", xlim=(0, MAX_NFE))
         ax.grid(axis="y", alpha=0.25)
@@ -139,20 +136,20 @@ def plot_trajectories(path, traces):
 
     fig, axes = plt.subplots(2, 2, figsize=(9, 9), sharex=True, sharey=True,
                              layout="constrained")
-    fig.suptitle(f"Trajectory of best-so-far positions (seed {PLOT_SEED})")
+    fig.suptitle(f"Траектории лучшего решения (seed = {PLOT_SEED})")
     fig.supxlabel("x₁")
     fig.supylabel("x₂")
     for ax, (name, _, color) in zip(axes.flat, METHODS):
         ax.contour(grid_x, grid_y, surface, levels=levels, colors="#adb8c6", linewidths=0.8)
         path_x, path_y = traces[name]["trajectory"].T
         ax.plot(path_x, path_y, ".-", color=color, markersize=3, linewidth=1.45,
-                label="New record", zorder=3)
+                label="Улучшение", zorder=3)
         ax.scatter(minima_x, minima_y, facecolors="none", edgecolors="#202c3a",
-                   s=85, label="Known minima", zorder=4)
+                   s=85, label="Глобальные минимумы", zorder=4)
         ax.scatter(path_x[0], path_y[0], marker="s", color=color, edgecolors="white",
-                   s=46, label="First point", zorder=5)
+                   s=46, label="Начальная точка", zorder=5)
         ax.scatter(path_x[-1], path_y[-1], marker="*", color=color, edgecolors="white",
-                   s=120, label="Final best", zorder=6)
+                   s=120, label="Найденный минимум", zorder=6)
         ax.set(title=name, aspect="equal", xlim=BRANIN_BOUNDS[0], ylim=BRANIN_BOUNDS[1])
     axes[0, 0].legend(loc="upper right", fontsize=8, framealpha=0.95)
     fig.savefig(path, dpi=170)
@@ -173,14 +170,15 @@ def main():
         results[name] = rows
         traces[name] = trace
         metrics[name] = summarize(rows)
-        write_csv(output / f"{name.lower()}_runs.csv", rows[0].keys(), rows)
-        print(f"{name}: {len(rows)} runs complete", flush=True)
+        file_stem = {"ГА": "ga", "Гибрид": "hybrid"}.get(name, name.lower())
+        write_csv(output / f"{file_stem}_runs.csv", rows[0].keys(), rows)
+        print(f"{name}: выполнено запусков: {len(rows)}", flush=True)
 
     comparison = [
-        {"metric": metric, **{name: values[metric] for name, values in metrics.items()}}
-        for metric in metrics["Hybrid"]
+        {"Показатель": metric, **{name: values[metric] for name, values in metrics.items()}}
+        for metric in metrics["Гибрид"]
     ]
-    write_csv(output / "comparison.csv", ["metric", *metrics], comparison)
+    write_csv(output / "comparison.csv", ["Показатель", *metrics], comparison)
     plot_errors(output / "error_boxplots.png", results)
     plot_convergence(output / "convergence.png", traces)
     plot_trajectories(output / "trajectories.png", traces)
